@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "club-manager-33a8c"
-  }
+  },
+  "targets": {
+    "club-manager-33a8c": {
+      "hosting": {
+        "frontend": [
+          "club-manager-33a8c"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
