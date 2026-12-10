@@ -72,7 +72,7 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_HOST: ${{ secrets.DB_HOST }}
         run: |
-          sam build --template-file infra/template.yaml
+          sam build --use-container --template-file infra/template.yaml
           sam deploy --template-file infra/template.yaml \
             --stack-name club-manager-preview \
             --s3-prefix club-manager-preview \
