@@ -75,6 +75,7 @@ jobs:
           sam build --use-container --template-file infra/template.yaml
           sam deploy --template-file infra/template.yaml \
             --stack-name club-manager-preview \
+            --s3-bucket ccm-common-storage \
             --s3-prefix club-manager-preview \
             --capabilities CAPABILITY_IAM \
             --no-fail-on-empty-changeset \
@@ -101,6 +102,9 @@ jobs:
             sleep $((attempt * 2))
           done
           exit 1
+      - name: Clean up preview deployment artifacts
+        if: success()
+        run: aws s3 rm s3://ccm-common-storage/club-manager-preview/ --recursive
 
   notify:
     needs: [frontend, backend]
