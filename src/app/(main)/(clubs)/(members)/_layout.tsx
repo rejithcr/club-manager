@@ -8,7 +8,11 @@ export default function RootLayout() {
   const { clubInfo } = useContext(ClubContext)
   const { colors } = useTheme();
   return (
-    <Stack screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text }}>
+    <Stack screenOptions={{
+      headerShadowVisible: false,
+      headerStyle: { backgroundColor: colors.background },
+      headerTintColor: colors.text
+    }}>
       <Stack.Screen
         name="index" // This is the name of the page and must match the url from root
         options={{
@@ -41,6 +45,13 @@ export default function RootLayout() {
         name="editclublevelattributes" // This is the name of the page and must match the url from root
         options={{
           headerTitle: () => <StackHeader header={"Edit Club Level Attributes"} rightText={clubInfo?.clubName} logo={clubInfo?.logo} />,
+          headerShown: true
+        }}
+      />
+      <Stack.Screen
+        name="send-notification"
+        options={{
+          headerTitle: () => <StackHeader header={"Send Notification"} rightText={clubInfo?.clubName} logo={clubInfo?.logo} />,
           headerShown: true
         }}
       />
