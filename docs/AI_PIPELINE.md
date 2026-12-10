@@ -111,7 +111,7 @@ The provider retry policy also supports `LLM_FALLBACK_PROVIDER`.
 
 1. Create a GitHub OIDC provider for `token.actions.githubusercontent.com`.
 2. Replace placeholders in `infra/github-oidc-trust.json` and create separate preview/production IAM roles.
-3. Attach a policy based on `infra/github-actions-deploy-policy.json`, reducing resources to the two stacks in production where possible.
+3. Attach `infra/github-actions-deploy-policy.json` as a permissions policy to the role assumed by GitHub Actions (currently `GITHUB_CONNECTION_ROLE`). The trust policy alone is not sufficient. Its S3 access is scoped to the `ccm-common-storage/club-manager-preview/` artifact prefix.
 4. Store role ARNs as `AWS_ROLE_ARN_PREVIEW` and `AWS_ROLE_ARN_PRODUCTION`.
 5. Deploy with the SAM workflow. `infra/template.yaml` creates preview and production function stacks, aliases, Function URLs, and HTTP APIs.
 
