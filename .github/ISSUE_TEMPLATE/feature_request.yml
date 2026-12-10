@@ -1,0 +1,20 @@
+name: AI Feature Request
+description: Request an implementation handled by the AI pipeline
+title: "[Feature]: "
+labels:
+  - ai-feature
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What should change and why?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Write observable checks that a reviewer can verify.
+    validations:
+      required: true

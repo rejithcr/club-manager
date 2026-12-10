@@ -1,0 +1,29 @@
+{
+  "paths": {
+    "frontend": "src",
+    "backend": "backend",
+    "previewOutput": "dist"
+  },
+  "branches": {
+    "main": "main",
+    "preview": "preview",
+    "previewPages": "dev-preview"
+  },
+  "commands": {
+    "install": "npm ci",
+    "lint": "npm run lint",
+    "test": "npm test -- --watchAll=false",
+    "build": "npx expo export --platform web --output-dir dist"
+  },
+  "limits": {
+    "maxReviewRounds": 3,
+    "maxFixIterations": 3,
+    "maxChangedFiles": 40,
+    "maxDiffLines": 3000,
+    "maxInputTokens": 120000
+  },
+  "deploy": {
+    "frontendPreviewUrlVariable": "PREVIEW_FRONTEND_URL",
+    "samFunctionUrlOutput": "FunctionUrl"
+  }
+}
