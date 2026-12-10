@@ -25,7 +25,7 @@ export const feeApi = createApi({
     getClubDues: builder.query({
       query: (params) => `/club/member?${new URLSearchParams(params).toString()}`,
       providesTags: ["fee", "adhoc"],
-    }), 
+    }),
     // transaction categories
     getTransactionCategories: builder.query({
       query: (params) => `/club/transaction/category?${new URLSearchParams(params).toString()}`,
@@ -157,11 +157,11 @@ export const feeApi = createApi({
         body,
       }),
       invalidatesTags: ["adhoc"],
-    }),        
+    }),
     getException: builder.query({
       query: (params) => `/fee/exception?${new URLSearchParams(params).toString()}`,
       providesTags: ["exception"],
-    }), 
+    }),
     addFeesException: builder.mutation({
       query: (body) => ({
         url: "/fee/exception",
@@ -234,6 +234,15 @@ export const feeApi = createApi({
       }),
       invalidatesTags: ["fee", "transaction", "adhoc"],
     }),
+    // mark multiple dues as bad debt
+    markBadDebt: builder.mutation({
+      query: (body) => ({
+        url: "/fee/baddebt",
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: ["fee", "transaction", "adhoc"],
+    }),
   }),
 });
 
@@ -242,6 +251,7 @@ export const {
   useGetFundBalanceQuery,
   useGetTotalDueQuery,
   useGetFeesAdhocQuery,
+  useLazyGetFeesAdhocQuery,
   useAddFeesAdhocMutation,
   useSaveFeesAdhocMutation,
   useDeleteFeesAdhocMutation,
@@ -266,6 +276,7 @@ export const {
   useSaveFeeCollectionMutation,
   useDeleteFeeCollectionMutation,
   useMarkDuesPaidMutation,
+  useMarkBadDebtMutation,
   useGetEventTransactionCategoriesQuery,
   useAddEventTransactionCategoryMutation,
   useUpdateEventTransactionCategoryMutation,

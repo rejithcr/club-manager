@@ -21,7 +21,15 @@ Check the content of firebase.json. igore section should contain only firebase.j
 ```
 2. Got to firebase directoy and run
 ```
-   firebase deploy   
+   cd firebase
+   firebase deploy --only hosting
+```
+### On Errors try clearing login state
+```
+firebase target:apply hosting frontend club-manager-33a8c
+firebase logout
+firebase login
+firebase deploy --only hosting
 ```
 
 
