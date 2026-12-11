@@ -43,7 +43,7 @@ jobs:
           git config user.email "ai-deploy@users.noreply.github.com"
           rm -rf /tmp/club-manager-preview-pages
           git worktree add --detach /tmp/club-manager-preview-pages dev-preview 2>/dev/null || git worktree add /tmp/club-manager-preview-pages -b dev-preview preview
-          rsync -a --delete dist/ /tmp/club-manager-preview-pages/
+          rsync -a --delete --exclude=.git dist/ /tmp/club-manager-preview-pages/
           cd /tmp/club-manager-preview-pages
           git add -A
           git diff --cached --quiet || git commit -m "deploy preview $GITHUB_SHA"
