@@ -4,7 +4,7 @@ import { useGlobalSearchParams, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import * as Google from "expo-auth-session/providers/google";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Image, View, TouchableOpacity, StyleSheet } from "react-native";
+import { Image, View, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { appStyles } from "@/src/utils/styles";
 import { UserContext } from "../../context/UserContext";
 import ThemedView from "@/src/components/themed-components/ThemedView";
@@ -25,9 +25,8 @@ const AuthHome = () => {
   const [isLoading, setLoading] = useState(false);
   const router = useRouter();
 
-  const redirectUri = AuthSession.makeRedirectUri({
-    path: "/",
-  });
+  const redirectPath = Platform.OS === "web" && typeof window !== "undefined" ? window.location.pathname : "/";
+  const redirectUri = AuthSession.makeRedirectUri({ path: redirectPath });
   
   const [_, response, promptAsync] = Google.useAuthRequest({
     scopes: ["profile", "email"],
