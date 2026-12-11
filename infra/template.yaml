@@ -47,6 +47,17 @@ Resources:
       AutoPublishAlias: live
       FunctionUrlConfig:
         AuthType: NONE
+        Cors:
+          AllowOrigins:
+            - https://rejithcr.github.io
+          AllowMethods:
+            - GET
+            - POST
+            - PUT
+            - DELETE
+          AllowHeaders:
+            - authorization
+            - content-type
       Events:
         Root:
           Type: HttpApi
