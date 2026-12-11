@@ -64,6 +64,17 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN_PREVIEW }}
           aws-region: ${{ env.AWS_REGION }}
+      - name: Recover failed preview stack
+        run: |
+          status=$(aws cloudformation list-stacks \
+            --stack-status-filter ROLLBACK_FAILED \
+            --query "StackSummaries[?StackName=='club-manager-preview'].StackStatus | [0]" \
+            --output text)
+          if [ "$status" = "ROLLBACK_FAILED" ]; then
+            echo "Deleting the preview stack stuck in ROLLBACK_FAILED before redeploying."
+            aws cloudformation delete-stack --stack-name club-manager-preview
+            aws cloudformation wait stack-delete-complete --stack-name club-manager-preview
+          fi
       - name: Deploy preview Lambda
         env:
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
