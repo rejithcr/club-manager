@@ -32,6 +32,7 @@ jobs:
       - name: Build
         env:
           EXPO_PUBLIC_API_URL: ${{ needs.backend.outputs.api_url }}
+          EXPO_BASE_URL: /club-manager
         run: |
           npx expo export --platform web --output-dir dist
           cp dist/index.html dist/404.html
