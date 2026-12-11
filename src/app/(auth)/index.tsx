@@ -158,6 +158,7 @@ const AuthHome = () => {
   return (
     <ThemedView style={{ flex: 1 }}>
       <View style={appStyles.centerify}>
+        <ThemedText style={{ fontSize: 24, fontWeight: "bold", marginBottom: 20 }}>Welcome to Club Manager</ThemedText> 
         <Image source={require("../../assets/images/app-icon.png")} style={{ height: 150, width: 150 }} />
         <Spacer space={20} />
         <BasicLogin onLogin={handleBasicLogin} isLoading={isLoading} />
