@@ -1,3 +1,5 @@
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
+
 export interface LLMRequest {
   system: string;
   messages: { role: 'user' | 'assistant'; content: string }[];

@@ -33,7 +33,7 @@ export function defaultRetryable(error: unknown): boolean {
   const code = statusCode(error);
   if (code !== undefined) return [408, 409, 425, 429, 500, 502, 503, 504].includes(code);
   const message = (error instanceof Error ? error.message : String(error)).toLowerCase();
-  return /network|timeout|timed out|aborted|overloaded|empty response|truncated|max_tokens|finish reason length|blocked|filtered/.test(message);
+  return /network|timeout|timed out|aborted|overloaded|empty response|blocked|filtered/.test(message);
 }
 
 export async function withRetry<T>(operation: () => Promise<T>, options: RetryOptions = {}): Promise<T> {

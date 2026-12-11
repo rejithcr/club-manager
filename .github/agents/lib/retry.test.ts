@@ -20,6 +20,7 @@ describe('withRetry', () => {
     expect(defaultRetryable({status:429})).toBe(true);
     expect(defaultRetryable({status:503})).toBe(true);
     expect(defaultRetryable({status:400})).toBe(false);
+    expect(defaultRetryable(new Error('truncated response (MAX_TOKENS)'))).toBe(false);
   });
   it('honors Retry-After', async () => {
     vi.useFakeTimers();
