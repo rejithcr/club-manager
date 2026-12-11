@@ -36,6 +36,7 @@ jobs:
         run: |
           npx expo export --platform web --output-dir dist
           cp dist/index.html dist/404.html
+          touch dist/.nojekyll
       - name: Publish dev-preview branch
         env:
           GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
