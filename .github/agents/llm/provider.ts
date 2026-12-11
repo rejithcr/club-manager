@@ -1,4 +1,4 @@
-export const DEFAULT_MAX_OUTPUT_TOKENS = 8192;
+export const DEFAULT_MAX_OUTPUT_TOKENS = 65536;
 
 export interface LLMRequest {
   system: string;
