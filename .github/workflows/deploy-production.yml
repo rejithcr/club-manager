@@ -82,6 +82,7 @@ jobs:
           PYTHONPATH=.aws-sam/build/BackendFunction python -c "import serverless_wsgi"
           sam deploy --template-file .aws-sam/build/template.yaml \
             --stack-name club-manager-production \
+            --s3-bucket ccm-common-storage \
             --s3-prefix club-manager-production \
             --capabilities CAPABILITY_IAM \
             --no-fail-on-empty-changeset \
