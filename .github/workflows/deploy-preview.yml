@@ -1,0 +1,151 @@
+name: Deploy - Preview
+
+on:
+  push:
+    branches: [preview]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: preview-deployment
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    environment: preview
+    needs: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build
+        env:
+          EXPO_PUBLIC_API_URL: ${{ needs.backend.outputs.api_url }}
+          EXPO_BASE_URL: /club-manager
+          EXPO_PUBLIC_ANDROID_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_ANDROID_CLIENT_ID }}
+          EXPO_PUBLIC_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_WEB_CLIENT_ID }}
+        run: |
+          if [ -z "$EXPO_PUBLIC_ANDROID_CLIENT_ID" ] || [ -z "$EXPO_PUBLIC_WEB_CLIENT_ID" ]; then
+            echo "::error::Set EXPO_PUBLIC_ANDROID_CLIENT_ID and EXPO_PUBLIC_WEB_CLIENT_ID as secrets in the preview environment."
+            exit 1
+          fi
+          npx expo export --platform web --output-dir dist
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+      - name: Publish dev-preview branch
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
+        run: |
+          git config user.name "AI Deployment Bot"
+          git config user.email "ai-deploy@users.noreply.github.com"
+          rm -rf /tmp/club-manager-preview-pages
+          git worktree add --detach /tmp/club-manager-preview-pages dev-preview 2>/dev/null || git worktree add /tmp/club-manager-preview-pages -b dev-preview preview
+          rsync -a --delete --exclude=.git dist/ /tmp/club-manager-preview-pages/
+          cd /tmp/club-manager-preview-pages
+          git add -A
+          git diff --cached --quiet || git commit -m "deploy preview $GITHUB_SHA"
+          git push --force origin HEAD:dev-preview
+
+  backend:
+    runs-on: ubuntu-latest
+    environment: preview
+    outputs:
+      api_url: ${{ steps.api.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/setup-sam@v2
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN_PREVIEW }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Recover failed preview stack
+        run: |
+          status=$(aws cloudformation list-stacks \
+            --stack-status-filter ROLLBACK_FAILED ROLLBACK_COMPLETE \
+            --query "StackSummaries[?StackName=='club-manager-preview'].StackStatus | [0]" \
+            --output text)
+          if [ "$status" = "ROLLBACK_FAILED" ] || [ "$status" = "ROLLBACK_COMPLETE" ]; then
+            echo "Deleting the preview stack stuck in $status before redeploying."
+            aws cloudformation delete-stack --stack-name club-manager-preview
+            aws cloudformation wait stack-delete-complete --stack-name club-manager-preview
+          fi
+      - name: Deploy preview Lambda
+        env:
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+        run: |
+          sam build --use-container --template-file infra/template.yaml
+          PYTHONPATH=.aws-sam/build/BackendFunction python -c "import serverless_wsgi"
+          sam deploy --template-file .aws-sam/build/template.yaml \
+            --stack-name club-manager-preview \
+            --s3-bucket ccm-common-storage \
+            --s3-prefix club-manager-preview \
+            --capabilities CAPABILITY_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides Stage=preview FunctionName=club-manager-preview JwtSecretKey="$JWT_SECRET_KEY" DbName="$DB_NAME" DbUser="$DB_USER" DbPassword="$DB_PASSWORD" DbHost="$DB_HOST"
+      - name: Read Function URL
+        id: api
+        run: |
+          url=$(aws cloudformation describe-stacks \
+            --stack-name club-manager-preview \
+            --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue | [0]" \
+            --output text)
+          if [ -z "$url" ] || [ "$url" = "None" ]; then
+            echo "SAM stack did not return the FunctionUrl output." >&2
+            exit 1
+          fi
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        env:
+          PREVIEW_BACKEND_URL: ${{ steps.api.outputs.url }}
+        run: |
+          test -n "$PREVIEW_BACKEND_URL"
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --retry 2 --retry-delay 2 --max-time 20 "$PREVIEW_BACKEND_URL/"; then exit 0; fi
+            sleep $((attempt * 2))
+          done
+          exit 1
+      - name: Clean up preview deployment artifacts
+        if: success()
+        run: aws s3 rm s3://ccm-common-storage/club-manager-preview/ --recursive
+
+  notify:
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Label included issues
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
+          PREVIEW_FRONTEND_URL: ${{ vars.PREVIEW_FRONTEND_URL }}
+          PREVIEW_BACKEND_URL: ${{ needs.backend.outputs.api_url }}
+        run: |
+          range="${{ github.event.before }}..${{ github.sha }}"
+          [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] && range="${{ github.sha }}"
+          text=$(git log --format='%B' "$range")
+          echo "$text" | grep -oiE '(Closes|Refs) #[0-9]+' | grep -oE '[0-9]+' | sort -u | while read -r number; do
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$number/labels/deployed-in-preview" >/dev/null 2>&1 || true
+            gh issue edit "$number" --add-label deployed-in-preview --remove-label needs-clarification --remove-label design-ready --remove-label in-development --remove-label pr-open --remove-label changes-requested --remove-label merged-to-preview --remove-label reverted --remove-label needs-human >/dev/null
+            gh issue comment "$number" --body "Preview deployment succeeded. Frontend: ${PREVIEW_FRONTEND_URL:-https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}}. Backend: $PREVIEW_BACKEND_URL"
+          done

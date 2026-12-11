@@ -1,0 +1,121 @@
+name: Deploy - Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  issues: write
+
+concurrency:
+  group: production-deployment
+  cancel-in-progress: false
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    environment: production
+    needs: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Build production frontend
+        env:
+          EXPO_PUBLIC_API_URL: ${{ needs.backend.outputs.api_url }}
+        run: |
+          npx expo export --platform web --output-dir dist
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  pages:
+    needs: frontend
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@v4
+
+  backend:
+    runs-on: ubuntu-latest
+    environment: production
+    outputs:
+      api_url: ${{ steps.api.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/setup-sam@v2
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN_PRODUCTION }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+      - name: Deploy production Lambda
+        env:
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+        run: |
+          sam build --template-file infra/template.yaml
+          sam deploy --template-file .aws-sam/build/template.yaml \
+            --stack-name club-manager-production \
+            --s3-prefix club-manager-production \
+            --capabilities CAPABILITY_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides Stage=production FunctionName=club-manager-production JwtSecretKey="$JWT_SECRET_KEY" DbName="$DB_NAME" DbUser="$DB_USER" DbPassword="$DB_PASSWORD" DbHost="$DB_HOST"
+      - name: Read Function URL
+        id: api
+        run: |
+          url=$(aws cloudformation describe-stacks \
+            --stack-name club-manager-production \
+            --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue | [0]" \
+            --output text)
+          if [ -z "$url" ] || [ "$url" = "None" ]; then
+            echo "SAM stack did not return the FunctionUrl output." >&2
+            exit 1
+          fi
+          echo "url=${url%/}" >> "$GITHUB_OUTPUT"
+      - name: Smoke test
+        env:
+          PRODUCTION_BACKEND_URL: ${{ steps.api.outputs.url }}
+        run: |
+          test -n "$PRODUCTION_BACKEND_URL"
+          for attempt in 1 2 3 4 5 6; do
+            if curl --fail --retry 2 --retry-delay 2 --max-time 20 "$PRODUCTION_BACKEND_URL/"; then exit 0; fi
+            sleep $((attempt * 2))
+          done
+          exit 1
+
+  notify:
+    needs: [pages, backend]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Label included issues
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
+        run: |
+          range="${{ github.event.before }}..${{ github.sha }}"
+          [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] && range="${{ github.sha }}"
+          git log --format='%B' "$range" | grep -oiE '(Closes|Refs) #[0-9]+' | grep -oE '[0-9]+' | sort -u | while read -r number; do
+            gh issue edit "$number" --add-label deployed-in-production --remove-label needs-clarification --remove-label design-ready --remove-label in-development --remove-label pr-open --remove-label changes-requested --remove-label merged-to-preview --remove-label deployed-in-preview --remove-label reverted --remove-label needs-human >/dev/null
+            gh issue comment "$number" --body "Deployed to production."
+          done
