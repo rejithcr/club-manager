@@ -1,4 +1,4 @@
-import { LLMProvider, LLMRequest } from './provider';
+import { DEFAULT_MAX_OUTPUT_TOKENS, LLMProvider, LLMRequest } from './provider';
 import { withRetry, PermanentError } from '../lib/retry';
 import { metadata } from '../lib/logging';
 
@@ -22,7 +22,7 @@ export class GeminiProvider implements LLMProvider {
             systemInstruction: { parts: [{ text: req.system }] },
             contents: req.messages.map(message => ({ role: message.role === 'assistant' ? 'model' : 'user', parts: [{ text: message.content }] })),
             generationConfig: {
-              maxOutputTokens: req.maxTokens ?? 4096,
+              maxOutputTokens: req.maxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
               temperature: req.temperature ?? 0.2,
               ...(req.responseFormat === 'json' ? { responseMimeType: 'application/json', ...(req.jsonSchema ? { responseSchema: req.jsonSchema } : {}) } : {})
             }

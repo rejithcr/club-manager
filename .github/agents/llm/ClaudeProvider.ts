@@ -1,4 +1,4 @@
-import { LLMProvider, LLMRequest } from './provider';
+import { DEFAULT_MAX_OUTPUT_TOKENS, LLMProvider, LLMRequest } from './provider';
 import { withRetry, PermanentError } from '../lib/retry';
 import { metadata } from '../lib/logging';
 
@@ -21,7 +21,7 @@ export class ClaudeProvider implements LLMProvider {
             model: this.model,
             system: req.system + (req.responseFormat === 'json' ? '\nReturn only valid JSON.' : ''),
             messages: req.messages,
-            max_tokens: req.maxTokens ?? 4096,
+            max_tokens: req.maxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
             temperature: req.temperature ?? 0.2
           }),
           signal: controller.signal
