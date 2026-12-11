@@ -84,7 +84,8 @@ jobs:
           DB_HOST: ${{ secrets.DB_HOST }}
         run: |
           sam build --use-container --template-file infra/template.yaml
-          sam deploy --template-file infra/template.yaml \
+          PYTHONPATH=.aws-sam/build/BackendFunction python -c "import serverless_wsgi"
+          sam deploy --template-file .aws-sam/build/template.yaml \
             --stack-name club-manager-preview \
             --s3-bucket ccm-common-storage \
             --s3-prefix club-manager-preview \

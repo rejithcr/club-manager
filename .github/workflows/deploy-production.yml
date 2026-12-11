@@ -71,7 +71,7 @@ jobs:
           DB_HOST: ${{ secrets.DB_HOST }}
         run: |
           sam build --template-file infra/template.yaml
-          sam deploy --template-file infra/template.yaml \
+          sam deploy --template-file .aws-sam/build/template.yaml \
             --stack-name club-manager-production \
             --s3-prefix club-manager-production \
             --capabilities CAPABILITY_IAM \
