@@ -112,7 +112,7 @@ const Editmember = () => {
                     <InputText label="Email" onChangeText={setEmail} defaultValue={email} keyboardType={"email-address"} />
                     <DatePicker label={"Date of Birth"} date={dateOfBirth ? new Date(dateOfBirth) : null} setDate={setDateOfBirth} />
                     </> : <ThemedText style={{ width: "80%", alignSelf: "center", marginVertical: 20 }}>
-                        Registered member's personal information is not editable. Please contact the member to update
+                        Registered member&apos;s personal information is not editable. Please contact the member to update
                         </ThemedText>}
                     <Spacer space={4} />
                     <ThemedText style={{ width: "80%", alignSelf:"center", fontSize:10 }}>Role</ThemedText>
