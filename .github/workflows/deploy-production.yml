@@ -30,9 +30,17 @@ jobs:
       - name: Build production frontend
         env:
           EXPO_PUBLIC_API_URL: ${{ needs.backend.outputs.api_url }}
+          EXPO_BASE_URL: /club-manager
+          EXPO_PUBLIC_ANDROID_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_ANDROID_CLIENT_ID }}
+          EXPO_PUBLIC_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_WEB_CLIENT_ID }}
         run: |
+          if [ -z "$EXPO_PUBLIC_ANDROID_CLIENT_ID" ] || [ -z "$EXPO_PUBLIC_WEB_CLIENT_ID" ]; then
+            echo "::error::Set EXPO_PUBLIC_ANDROID_CLIENT_ID and EXPO_PUBLIC_WEB_CLIENT_ID as secrets in the production environment."
+            exit 1
+          fi
           npx expo export --platform web --output-dir dist
           cp dist/index.html dist/404.html
+          touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
@@ -70,7 +78,8 @@ jobs:
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_HOST: ${{ secrets.DB_HOST }}
         run: |
-          sam build --template-file infra/template.yaml
+          sam build --use-container --template-file infra/template.yaml
+          PYTHONPATH=.aws-sam/build/BackendFunction python -c "import serverless_wsgi"
           sam deploy --template-file .aws-sam/build/template.yaml \
             --stack-name club-manager-production \
             --s3-prefix club-manager-production \
@@ -114,8 +123,11 @@ jobs:
           GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
         run: |
           range="${{ github.event.before }}..${{ github.sha }}"
-          [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ] && range="${{ github.sha }}"
-          git log --format='%B' "$range" | grep -oiE '(Closes|Refs) #[0-9]+' | grep -oE '[0-9]+' | sort -u | while read -r number; do
+          if [ -z "${{ github.event.before }}" ] || [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
+            range="${{ github.sha }}"
+          fi
+          text=$(git log --format='%B' "$range")
+          echo "$text" | grep -oiE '(Closes|Refs) #[0-9]+' | grep -oE '[0-9]+' | sort -u | while read -r number; do
             gh issue edit "$number" --add-label deployed-in-production --remove-label needs-clarification --remove-label design-ready --remove-label in-development --remove-label pr-open --remove-label changes-requested --remove-label merged-to-preview --remove-label deployed-in-preview --remove-label reverted --remove-label needs-human >/dev/null
             gh issue comment "$number" --body "Deployed to production."
           done

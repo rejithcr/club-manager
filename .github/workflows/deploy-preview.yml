@@ -32,7 +32,7 @@ jobs:
       - name: Build
         env:
           EXPO_PUBLIC_API_URL: ${{ needs.backend.outputs.api_url }}
-          EXPO_BASE_URL: /club-manager
+          EXPO_BASE_URL: /club-manager-preview
           EXPO_PUBLIC_ANDROID_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_ANDROID_CLIENT_ID }}
           EXPO_PUBLIC_WEB_CLIENT_ID: ${{ secrets.EXPO_PUBLIC_WEB_CLIENT_ID }}
         run: |
@@ -43,19 +43,20 @@ jobs:
           npx expo export --platform web --output-dir dist
           cp dist/index.html dist/404.html
           touch dist/.nojekyll
-      - name: Publish dev-preview branch
+      - name: Publish preview site
         env:
           GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
         run: |
+          gh auth setup-git
+          git init -b gh-pages /tmp/club-manager-preview-pages
+          cd /tmp/club-manager-preview-pages
           git config user.name "AI Deployment Bot"
           git config user.email "ai-deploy@users.noreply.github.com"
-          rm -rf /tmp/club-manager-preview-pages
-          git worktree add --detach /tmp/club-manager-preview-pages dev-preview 2>/dev/null || git worktree add /tmp/club-manager-preview-pages -b dev-preview preview
           rsync -a --delete --exclude=.git dist/ /tmp/club-manager-preview-pages/
-          cd /tmp/club-manager-preview-pages
           git add -A
-          git diff --cached --quiet || git commit -m "deploy preview $GITHUB_SHA"
-          git push --force origin HEAD:dev-preview
+          git commit -m "deploy preview $GITHUB_SHA"
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY_OWNER}/club-manager-preview.git"
+          git push --force origin gh-pages
 
   backend:
     runs-on: ubuntu-latest
@@ -138,7 +139,7 @@ jobs:
       - name: Label included issues
         env:
           GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
-          PREVIEW_FRONTEND_URL: ${{ vars.PREVIEW_FRONTEND_URL }}
+          PREVIEW_FRONTEND_URL: https://${{ github.repository_owner }}.github.io/club-manager-preview/
           PREVIEW_BACKEND_URL: ${{ needs.backend.outputs.api_url }}
         run: |
           range="${{ github.event.before }}..${{ github.sha }}"
@@ -147,5 +148,5 @@ jobs:
           echo "$text" | grep -oiE '(Closes|Refs) #[0-9]+' | grep -oE '[0-9]+' | sort -u | while read -r number; do
             gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$number/labels/deployed-in-preview" >/dev/null 2>&1 || true
             gh issue edit "$number" --add-label deployed-in-preview --remove-label needs-clarification --remove-label design-ready --remove-label in-development --remove-label pr-open --remove-label changes-requested --remove-label merged-to-preview --remove-label reverted --remove-label needs-human >/dev/null
-            gh issue comment "$number" --body "Preview deployment succeeded. Frontend: ${PREVIEW_FRONTEND_URL:-https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}}. Backend: $PREVIEW_BACKEND_URL"
+            gh issue comment "$number" --body "Preview deployment succeeded. Frontend: $PREVIEW_FRONTEND_URL. Backend: $PREVIEW_BACKEND_URL"
           done
