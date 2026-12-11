@@ -52,7 +52,7 @@ jobs:
           cd /tmp/club-manager-preview-pages
           git config user.name "AI Deployment Bot"
           git config user.email "ai-deploy@users.noreply.github.com"
-          rsync -a --delete --exclude=.git dist/ /tmp/club-manager-preview-pages/
+          rsync -a --delete --exclude=.git "$GITHUB_WORKSPACE/dist/" .
           git add -A
           git commit -m "deploy preview $GITHUB_SHA"
           git remote add origin "https://github.com/${GITHUB_REPOSITORY_OWNER}/club-manager-preview.git"
