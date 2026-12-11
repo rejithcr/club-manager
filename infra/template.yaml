@@ -50,6 +50,7 @@ Resources:
         Cors:
           AllowOrigins:
             - https://rejithcr.github.io
+            - https://club-manager-33a8c.web.app
           AllowMethods:
             - GET
             - POST

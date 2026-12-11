@@ -26,7 +26,13 @@ const AuthHome = () => {
   const router = useRouter();
 
   const redirectPath = Platform.OS === "web" && typeof window !== "undefined" ? window.location.pathname : "/";
-  const redirectUri = AuthSession.makeRedirectUri({ path: redirectPath });
+  const redirectUriWithoutTrailingSlash = AuthSession.makeRedirectUri({ path: redirectPath });
+  const redirectUri =
+    Platform.OS === "web" &&
+    typeof window !== "undefined" &&
+    !redirectUriWithoutTrailingSlash.endsWith("/")
+      ? `${redirectUriWithoutTrailingSlash}/`
+      : redirectUriWithoutTrailingSlash;
   
   const [_, response, promptAsync] = Google.useAuthRequest({
     scopes: ["profile", "email"],
