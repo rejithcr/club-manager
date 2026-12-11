@@ -1,9 +1,0 @@
-{
-  "hosting": {
-    "target": "frontend",
-    "public": "public",
-    "ignore": [
-      "firebase.json"
-    ]
-  }
-}
