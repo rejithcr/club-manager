@@ -1,4 +1,5 @@
 name: Agent - Architect
+run-name: "Agent Architect - Issue #${{ github.event.issue.number }}"
 
 on:
   issues:
@@ -18,6 +19,7 @@ jobs:
   architect:
     if: >
       contains(github.event.issue.labels.*.name, 'ai-feature') &&
+      (github.event_name != 'issues' || github.event.action != 'labeled' || github.event.label.name == 'ai-feature') &&
       (github.event_name != 'issue_comment' || !endsWith(github.event.comment.user.login, '[bot]'))
     runs-on: ubuntu-latest
     steps:
@@ -38,3 +40,14 @@ jobs:
           LLM_FALLBACK_PROVIDER: ${{ vars.LLM_FALLBACK_PROVIDER }}
           ARCHITECT_MODEL: ${{ vars.ARCHITECT_MODEL }}
         run: npm run agent:architect
+      - name: Save issue number
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/architect-context"
+          printf '%s\n' "$ISSUE_NUMBER" > "$RUNNER_TEMP/architect-context/issue-number.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: architect-issue-${{ github.run_id }}
+          path: ${{ runner.temp }}/architect-context/issue-number.txt
+          if-no-files-found: error

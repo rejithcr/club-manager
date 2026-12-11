@@ -1,11 +1,8 @@
 name: Agent - Reviewer
 
 on:
-  pull_request:
-    types: [opened, synchronize, ready_for_review]
-    branches: [preview]
   workflow_run:
-    workflows: [CI]
+    workflows: [Agent - Developer]
     types: [completed]
 
 permissions:
@@ -15,37 +12,65 @@ permissions:
   actions: read
 
 concurrency:
-  group: agent-reviewer-${{ github.event.pull_request.number }}
+  group: agent-reviewer-${{ github.event.workflow_run.id }}
   cancel-in-progress: false
 
 jobs:
   reviewer:
-    if: >
-      (github.event_name == 'pull_request' && startsWith(github.event.pull_request.head.ref, 'feature/issue-')) ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: developer-pr-${{ github.event.workflow_run.id }}
+          path: ${{ runner.temp }}/developer-context
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Resolve pull request
+        id: pr
+        run: |
+          number="$(cat "$RUNNER_TEMP/developer-context/pr-number.txt")"
+          if [ "$number" = "no-pr" ]; then
+            echo "::notice::Developer run had no pull request to review."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! [[ "$number" =~ ^[0-9]+$ ]]; then
+            echo "Invalid pull request number in developer artifact" >&2
+            exit 1
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.should_run == 'true'
         with:
           ref: preview
           fetch-depth: 0
       - uses: actions/setup-node@v4
+        if: steps.pr.outputs.should_run == 'true'
         with:
           node-version: 20
           cache: npm
       - run: npm ci
-      - name: Resolve pull request
-        id: pr
+        if: steps.pr.outputs.should_run == 'true'
+      - name: Wait for CI
+        if: steps.pr.outputs.should_run == 'true'
         env:
           GH_TOKEN: ${{ secrets.AGENT_GH_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "number=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
-          else
-            number=$(gh api "repos/$GITHUB_REPOSITORY/commits/${{ github.event.workflow_run.head_sha }}/pulls" --jq '.[0].number')
-            echo "number=$number" >> "$GITHUB_OUTPUT"
-          fi
+          head_sha="$(gh pr view "$PR_NUMBER" --json headRefOid --jq '.headRefOid')"
+          deadline=$((SECONDS + 1200))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            status="$(gh run list --workflow .github/workflows/ci.yml --commit "$head_sha" --limit 1 --json status --jq '.[0].status // empty')"
+            if [ "$status" = "completed" ]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::warning::Timed out waiting for CI; the reviewer will report the current CI state."
       - name: Run reviewer
+        if: steps.pr.outputs.should_run == 'true'
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
