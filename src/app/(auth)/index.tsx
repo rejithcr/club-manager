@@ -28,7 +28,7 @@ const AuthHome = () => {
   const redirectUri = AuthSession.makeRedirectUri({
     path: "/",
   });
-  console.log('webclientid', process.env.EXPO_PUBLIC_WEB_CLIENT_ID);
+  
   const [_, response, promptAsync] = Google.useAuthRequest({
     scopes: ["profile", "email"],
     //scopes: ['https://www.googleapis.com/auth/user.phonenumbers.read'],
