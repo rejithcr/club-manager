@@ -16,7 +16,7 @@ export default function PrivacyPolicyScreen() {
 
         <ThemedText style={styles.sectionTitle}>1. Introduction</ThemedText>
         <ThemedText style={styles.text}>
-          Club Manager ("we," "us," or "our") operates the Club Manager platform. This Privacy Policy 
+          Club Manager (&quot;we,&quot; &quot;us,&quot; or &quot;our&quot;) operates the Club Manager platform. This Privacy Policy 
           explains how we collect, use, disclose, and safeguard your information when you use our 
           application and website, including all related features and services.
         </ThemedText>
@@ -117,7 +117,7 @@ export default function PrivacyPolicyScreen() {
         <ThemedText style={styles.text}>
           We may update this Privacy Policy from time to time to reflect changes in our practices or 
           applicable laws. We will notify you of significant changes by posting the updated policy 
-          and updating the "Last Updated" date. Continued use constitutes acceptance of the updated policy.
+          and updating the &quot;Last Updated&quot; date. Continued use constitutes acceptance of the updated policy.
         </ThemedText>
 
         <Spacer space={15} />

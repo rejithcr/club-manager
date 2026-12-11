@@ -15,7 +15,7 @@ export default function ContactUsScreen() {
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
         <ThemedText style={styles.sectionTitle}>Get in Touch</ThemedText>
         <ThemedText style={styles.text}>
-          We'd love to hear from you! Whether you have questions, feedback, or need support, 
+          We&apos;d love to hear from you! Whether you have questions, feedback, or need support, 
           our team is here to help.
         </ThemedText>
 
