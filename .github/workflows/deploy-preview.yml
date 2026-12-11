@@ -67,11 +67,11 @@ jobs:
       - name: Recover failed preview stack
         run: |
           status=$(aws cloudformation list-stacks \
-            --stack-status-filter ROLLBACK_FAILED \
+            --stack-status-filter ROLLBACK_FAILED ROLLBACK_COMPLETE \
             --query "StackSummaries[?StackName=='club-manager-preview'].StackStatus | [0]" \
             --output text)
-          if [ "$status" = "ROLLBACK_FAILED" ]; then
-            echo "Deleting the preview stack stuck in ROLLBACK_FAILED before redeploying."
+          if [ "$status" = "ROLLBACK_FAILED" ] || [ "$status" = "ROLLBACK_COMPLETE" ]; then
+            echo "Deleting the preview stack stuck in $status before redeploying."
             aws cloudformation delete-stack --stack-name club-manager-preview
             aws cloudformation wait stack-delete-complete --stack-name club-manager-preview
           fi
