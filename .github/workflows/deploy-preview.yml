@@ -16,6 +16,28 @@ env:
   AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
 
 jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    environment: preview
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Flyway migrations
+        env:
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ vars.DB_PORT || '5432' }}
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/db:/flyway/sql:ro" \
+            -e FLYWAY_URL="jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=prefer" \
+            -e FLYWAY_USER="$DB_USER" \
+            -e FLYWAY_PASSWORD="$DB_PASSWORD" \
+            -e FLYWAY_LOCATIONS=filesystem:/flyway/sql \
+            flyway/flyway:11 migrate
   frontend:
     runs-on: ubuntu-latest
     environment: preview
@@ -61,6 +83,7 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     environment: preview
+    needs: migrate
     outputs:
       api_url: ${{ steps.api.outputs.url }}
     permissions:

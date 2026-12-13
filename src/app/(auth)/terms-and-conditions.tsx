@@ -12,9 +12,9 @@ export default function TermsAndConditionsScreen() {
 
         <Spacer space={10} />
         <ThemedText style={styles.text}>
-          These Terms and Conditions, along with privacy policy or other terms ("Terms") constitute a binding agreement
-          by and between Club Manager, ( "Website Owner" or "we" or "us" or "our") and you ("you" or "your") and relate
-          to your use of our website, mobile application, and fee collection services (collectively, "Services").
+          These Terms and Conditions, along with privacy policy or other terms (&quot;Terms&quot;) constitute a binding agreement
+          by and between Club Manager, (&quot;Website Owner&quot; or &quot;we&quot; or &quot;us&quot; or &quot;our&quot;) and you (&quot;you&quot; or &quot;your&quot;) and relate
+          to your use of our website, mobile application, and fee collection services (collectively, &quot;Services&quot;).
         </ThemedText>
         <Spacer space={10} />
         <ThemedText style={styles.text}>
